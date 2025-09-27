@@ -20,7 +20,7 @@ func CreateGameState(newWidth, newHeight, tileSize int) [][]Droplet {
 	return newState
 }
 
-func CreateWaterGenerateor(x, y, tileSize int, state *[][]Droplet) {
+func CreateWaterGenerator(x, y, tileSize int, state *[][]Droplet) {
 	droplet := Droplet{size: tileSize, volume: 1.0}
 	(*state)[y][x] = droplet
 }
@@ -33,18 +33,28 @@ func main() {
 	rl.InitWindow(int32(game.Width), int32(game.Height), "Water simulation")
 	defer rl.CloseWindow()
 
-	// create a single water droplet and add it to the screen
-	droplet := Droplet{size: game.tileSize, volume: 1.0}
-	game.State[100/game.tileSize][400/game.tileSize] = droplet
+	// set up a counter so we can spawn new water at a rate
+	frameCount := 0
+	flowStartX := 100 / game.tileSize
+	flowStartY := 100 / game.tileSize
+	CreateWaterGenerator(flowStartX, flowStartY, game.tileSize, &game.State)
 
 	// setup the fps rate
 	rl.SetTargetFPS(20)
 
 	// main loop
 	for !rl.WindowShouldClose() {
+		frameCount++
 		// begin to draw and set the background to black
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.Black)
+
+		// add new water every 5 frames (creates continuous water stream)
+		if frameCount%5 == 0 {
+			CreateWaterGenerator(flowStartX, flowStartY, game.tileSize, &game.State)
+			CreateWaterGenerator(flowStartX+1, flowStartY, game.tileSize, &game.State)
+			CreateWaterGenerator(flowStartX-1, flowStartY, game.tileSize, &game.State)
+		}
 
 		// draw the game state
 		game.Draw()
