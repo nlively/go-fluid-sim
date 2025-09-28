@@ -45,8 +45,10 @@ func (g *Game) Update() {
 }
 
 func processWaterCell(x, y int, newState *[][]Droplet) {
-	// try to flow downwards, as if by gravity
-	fill(&(*newState)[y][x], &(*newState)[y+1][x], 1.0, 0.5)
+	// try to flow downwards, as if by gravity (but not into obstacles)
+	if y+1 < len(*newState) && !(*newState)[y+1][x].isObstacle {
+		fill(&(*newState)[y][x], &(*newState)[y+1][x], 1.0, 0.5)
+	}
 
 	// if all water flowed down, no need to continue
 	if (*newState)[y][x].volume == 0 {
@@ -60,10 +62,28 @@ func processWaterCell(x, y int, newState *[][]Droplet) {
 
 	// water spreads sideways when blocked below
 	tryHorizontalFlow(x, y, newState)
+
+	if (*newState)[y][x].volume > 0 {
+		tryDiagonalFlow(x, y, newState)
+	}
 }
 
 func canFlowDown(x, y int, state *[][]Droplet) bool {
-	return y+1 < len(*state) && (*state)[y+1][x].volume < 1.0
+	return y+1 < len(*state) && (*state)[y+1][x].volume < 1.0 && !(*state)[y+1][x].isObstacle
+}
+
+func tryDiagonalFlow(x, y int, state *[][]Droplet) {
+	current := &(*state)[y][x]
+
+	// flow diagonally down-right if space is available
+	if x+1 < len((*state)[y]) && y+1 < len(*state) && (*state)[y+1][x+1].volume < 1.0 && !(*state)[y+1][x+1].isObstacle {
+		fill(current, &(*state)[y+1][x+1], 1.0, 0.25)
+	}
+
+	// flow diagonally down-left if space is available
+	if x > 0 && y+1 < len(*state) && (*state)[y+1][x-1].volume < 1.0 && !(*state)[y+1][x-1].isObstacle {
+		fill(current, &(*state)[y+1][x-1], 1.0, 0.25)
+	}
 }
 
 func tryHorizontalFlow(x, y int, state *[][]Droplet) {
@@ -78,7 +98,7 @@ func tryHorizontalFlow(x, y int, state *[][]Droplet) {
 	// cascaded right - distribute to multiple cells
 	for offset := 1; offset <= 3 && x+offset < len((*state)[y]); offset++ {
 		target := &(*state)[y][x+offset]
-		if target.volume < current.volume {
+		if target.volume < current.volume && !target.isObstacle {
 			flowRate := (current.volume - target.volume) * 0.1 / float64(offset)
 			fill(current, target, 1.0, flowRate)
 		}
@@ -87,7 +107,7 @@ func tryHorizontalFlow(x, y int, state *[][]Droplet) {
 	// cascade left - distribute to multiple cells
 	for offset := 1; offset <= 3 && x-offset > 0; offset++ {
 		target := &(*state)[y][x-offset]
-		if target.volume < current.volume {
+		if target.volume < current.volume && !target.isObstacle {
 			flowRate := (current.volume - target.volume) * 0.1 / float64(offset)
 			fill(current, target, 1.0, flowRate)
 		}

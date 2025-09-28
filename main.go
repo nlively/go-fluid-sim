@@ -21,8 +21,26 @@ func CreateGameState(newWidth, newHeight, tileSize int) [][]Droplet {
 }
 
 func CreateWaterGenerator(x, y, tileSize int, state *[][]Droplet) {
-	droplet := Droplet{size: tileSize, volume: 1.0}
-	(*state)[y][x] = droplet
+	for xOffset := 0; xOffset <= 4; xOffset++ {
+		droplet := Droplet{size: tileSize, volume: 1.0}
+		(*state)[y][x+xOffset] = droplet
+	}
+}
+
+func CreateHorizontalObstacle(x, y, size int, state *[][]Droplet) {
+	for offset := range size {
+		(*state)[y][x+offset].isObstacle = true
+		(*state)[y+1][x+offset].isObstacle = true
+		(*state)[y+2][x+offset].isObstacle = true
+	}
+}
+
+func CreateVerticalObstacle(x, y, size int, state *[][]Droplet) {
+	for offset := range size {
+		(*state)[y+offset][x].isObstacle = true
+		(*state)[y+offset][x+1].isObstacle = true
+		(*state)[y+offset][x+2].isObstacle = true
+	}
 }
 
 func main() {
@@ -35,9 +53,14 @@ func main() {
 
 	// set up a counter so we can spawn new water at a rate
 	frameCount := 0
-	flowStartX := 100 / game.tileSize
+	flowStartX := 400 / game.tileSize
 	flowStartY := 100 / game.tileSize
 	CreateWaterGenerator(flowStartX, flowStartY, game.tileSize, &game.State)
+
+	CreateVerticalObstacle(30, 20, 10, &game.State)
+
+	CreateHorizontalObstacle(0, 30, 50, &game.State)
+	CreateHorizontalObstacle(40, 20, 40, &game.State)
 
 	// setup the fps rate
 	rl.SetTargetFPS(20)
@@ -49,11 +72,11 @@ func main() {
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.Black)
 
-		// add new water every 5 frames (creates continuous water stream)
-		if frameCount%5 == 0 {
+		// add new water every 3 frames (creates continuous water stream)
+		if frameCount%3 == 0 {
 			CreateWaterGenerator(flowStartX, flowStartY, game.tileSize, &game.State)
-			CreateWaterGenerator(flowStartX+1, flowStartY, game.tileSize, &game.State)
-			CreateWaterGenerator(flowStartX-1, flowStartY, game.tileSize, &game.State)
+			// CreateWaterGenerator(flowStartX+1, flowStartY, game.tileSize, &game.State)
+			// CreateWaterGenerator(flowStartX-1, flowStartY, game.tileSize, &game.State)
 		}
 
 		// draw the game state
